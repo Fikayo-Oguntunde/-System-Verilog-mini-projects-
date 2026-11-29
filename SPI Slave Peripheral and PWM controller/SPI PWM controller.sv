@@ -13,13 +13,15 @@ module PWM_generator #(parameter int WIDTH = 8)(
             count <= '0; //fill count [7:0] with zeros
             pwm_out <= 1'b0;
         end else if(en) begin 
-            count <= count + 8'o00000001;
+            count <= count + {(WIDTH-1){'b0}, 1'b1};
             if (count<duty_cycle) begin 
                 pwm_out <= 1'b1;
             end else begin 
                 pwm_out <= 1'b0;
             end
                 
+        end else begin 
+            pwm_out <= 1'b0;
         end
     end
 endmodule
@@ -31,7 +33,7 @@ module SPI_controller #(parameter int WIDTH = 8) (
     input logic cs // chip select active High
 );
     logic [WIDTH-1:0] shft_reg_mosi = '0; //initialization
-    logic [WIDTH-1:0] event_count;
+    logic [WIDTH-1:0] event_count = '0;
 
 
     always_ff@(posedge clk) begin 
@@ -40,9 +42,11 @@ module SPI_controller #(parameter int WIDTH = 8) (
             if(event_count< 'o8) begin
                 miso_pwm <
                 if(mosi) begin 
-                    shft_reg_mosi = shft_reg_mosi + 'b1;
+                    shft_reg_mosi <= shft_reg_mosi + 'b1;
+                    event_count <= event_count + 'b1;
                 end else begin 
-                    shft_reg_mosi = (shft_reg_mosi<<1);
+                    shft_reg_mosi <= (shft_reg_mosi<<1);
+                    event_count <= event_count + 'b1;
                 end 
             end
 
